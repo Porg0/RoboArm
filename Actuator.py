@@ -1,3 +1,6 @@
+# Works without integration
+# Retraction doesn't like being tested with 25 duty cycle
+
 import time
 import RPi.GPIO as GPIO
 
@@ -11,11 +14,11 @@ GPIO.setup(IN4, GPIO.OUT)
 GPIO.setup(ENB, GPIO.OUT)
 
 pwm = GPIO.PWM(ENB, 1000) # Set frequency to 1kHz
-pwm.start(0) # Start PWM with 0% duty cycle
+pwm.start(0)
 
 def Extension(Speed,Time): # Controls the extension of the arm so lowering it
-    GPIO.output(IN3, GPIO.HIGH)
-    GPIO.output(IN4, GPIO.LOW)
+    GPIO.output(IN3, GPIO.LOW)
+    GPIO.output(IN4, GPIO.HIGH)
     pwm.ChangeDutyCycle(Speed)
     time.sleep(Time)
     pwm.ChangeDutyCycle(0) # Stop the motor
@@ -23,8 +26,8 @@ def Extension(Speed,Time): # Controls the extension of the arm so lowering it
     GPIO.output(IN4, GPIO.LOW)
 
 def Retraction(Speed,Time): # Controls the retraction of the arm so raising it
-    GPIO.output(IN3, GPIO.LOW)
-    GPIO.output(IN4, GPIO.HIGH)
+    GPIO.output(IN3, GPIO.HIGH)
+    GPIO.output(IN4, GPIO.LOW)
     pwm.ChangeDutyCycle(Speed)
     time.sleep(Time)
     pwm.ChangeDutyCycle(0) # Stop the motor
@@ -37,6 +40,14 @@ def Stop(): # Stops the motor
     GPIO.output(IN4, GPIO.LOW)
 
 try:
+    print("Bringing Actuator Home")
+    Retraction(100, 10) # Retract at full speed for 10 seconds to home position
+
+    print("Testing motor outputs...")
+    Extension(100, 2)
+    Retraction(100, 2)
+    Stop()
+
     while True:
         command = input("1,2,3,4 (extend/retract/stop/exit): ")
         if command == "1":
@@ -57,4 +68,3 @@ try:
 finally:
     pwm.stop()
     GPIO.cleanup()
-

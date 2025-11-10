@@ -1,73 +1,36 @@
-import RPi.GPIO as GPIO
 import time
+import RPi.GPIO as GPIO
 
-Thumbpin = 1 #Pin numbers subject to change
-Indexpin = 2
-Middlepin = 3
-Ringpin = 4
-Pinkypin = 5
-Wristpin = 6
+Servo = 32  # Pin connected to servo signal wire
 
-def hand_setting(Pin,movement): # Hand servo controls
-    GPIO.setmode(GPIO.BOARD)
-    GPIO.setup(Pin, GPIO.OUT)
-    pwm = GPIO.PWM(Pin, 50)  # 50Hz frequency
-    pwm.start(0)
+GPIO.setmode(GPIO.BOARD)
+GPIO.setup(Servo, GPIO.OUT)
 
-    if movement == "open":
-        duty_cycle = 5 
-    elif movement == "close":
-        duty_cycle = 10
-    elif movement == "grab":
-        duty_cycle = 15
-    elif movement == "in":
-        duty_cycle = 2.5
-    elif movement == "out":
-        duty_cycle = 12.5
-    else:
-        duty_cycle = 7.5  # Neutral position
+pwm = GPIO.PWM(Servo, 50)  # 50 Hz for servo motor
+pwm.start(0)
 
-    pwm.ChangeDutyCycle(duty_cycle)
-    
-    time.sleep(1) # May need to be tweaked
-
-    pwm.stop()
-    GPIO.cleanup()
+def set_angle(angle):
+    """Move servo to specified angle (0–180°)."""
+    duty = 2 + (angle / 18)  # Map 0–180° to 2–12% duty cyclee
+    pwm.ChangeDutyCycle(duty)
+    time.sleep(2)
+    pwm.ChangeDutyCycle(0)  # Stop sending continuous signal (optional)
 
 try:
+    print("Enter angles between 0 and 180.")
     while True:
-        movement # Some type of input
-        
-        #Hand Commands
-        if (movement == "open"):
-            hand_setting(Thumbpin, "open")
-            hand_setting(Indexpin, "open")
-            hand_setting(Middlepin, "open")
-            hand_setting(Ringpin, "open")
-            hand_setting(Pinkypin, "open")
-            hand_setting(Wristpin,"out")
-        elif (movement == "close"):
-            hand_setting(Thumbpin, "close")
-            hand_setting(Indexpin, "close")
-            hand_setting(Middlepin, "close")
-            hand_setting(Ringpin, "close")
-            hand_setting(Pinkypin, "close")
-        elif (movement == "grab"):
-            hand_setting(Thumbpin, "grab")
-            hand_setting(Indexpin, "grab")
-            hand_setting(Middlepin, "grab")
-            hand_setting(Ringpin, "grab")
-            hand_setting(Pinkypin, "grab")
-            hand_setting(Wristpin,"in")
-        
-        #Actuator commands
-        if (movement == "up"):
-            actuator_setting("up")
-        elif (movement == "down"):
-            actuator_setting("down")
-    
-except KeyboardInterrupt:
-    print("Program interrupted by user.")
+        cmd = input("Enter angle or 'exit': ")
+        if cmd.lower() == 'exit':
+            break
+        try:
+            angle = float(cmd)
+            if 0 <= angle <= 180:
+                set_angle(angle)
+            else:
+                print("Angle must be between 0 and 180.")
+        except ValueError:
+            print("Invalid input")
+
 finally:
+    pwm.stop()
     GPIO.cleanup()
-    print("GPIO cleaned up.")
